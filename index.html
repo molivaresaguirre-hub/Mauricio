@@ -77,7 +77,7 @@ fieldset{border:0;margin:0;padding:0}.chips{display:flex;gap:6px}
 .fh{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #f{min-height:100vh;min-height:100dvh}
 </style>
-<section class="band" id="menu"><button class="main" id="nueva">Nueva actividad</button><button id="ver" disabled>Vista previa</button><button id="bajar" disabled>Descargar planilla</button><a class="wa" id="wa" target="_blank" rel="noopener" hidden>Enviar por WhatsApp</a><button id="copiar" hidden>Copiar registros</button><button id="otro" hidden>Excel de un compañero</button><p class="msg" id="dmsg" role="status"></p></section>
+<section class="band" id="menu"><button class="main" id="nueva">Nueva actividad</button><button id="ver" disabled>Vista previa</button><button id="bajar" disabled>Enviar por WhatsApp</button><a class="wa" id="wa" target="_blank" rel="noopener" hidden>Enviar por WhatsApp</a><button id="copiar" hidden>Copiar registros</button><button id="otro" hidden>Excel de un compañero</button><p class="msg" id="dmsg" role="status"></p></section>
 <form class="band" id="f" novalidate><fieldset id="paso2" disabled><div class="fh"><h2 id="ft">Nueva actividad</h2><button type="button" id="salir">Salir</button></div><p class="msg" id="guia" role="status" style="margin:6px 0 12px"></p><div id="barra" aria-hidden="true"></div><div class="g" id="campos">
 <div class="c q" data-q="0" id="c-fecha"><label for="fecha">Fecha</label><i></i><input id="fecha" type="date"></div>
 <fieldset class="c q" data-q="1" id="c-prog"><legend>Programa</legend><i></i><div class="chips"><label><input type="radio" name="prog" id="pO" value="O"><span>Origen</span></label><label><input type="radio" name="prog" id="pU" value="U"><span>USDA</span></label><label><input type="radio" name="prog" id="pM" value="M"><span>MAPRO</span></label></div></fieldset>
@@ -305,7 +305,7 @@ async function armar(t,per,l,mm){
     zip.file(k,x)}
   return zip.generateAsync({type:'arraybuffer',compression:'DEFLATE'});
 }
-const DONDE=f=>`Se mandó a descargar: “${f}”. `+(IOS?'Búscalo en la app Archivos, carpeta Descargas.':TACTIL?'Búscalo en la app Archivos (o Mis archivos), carpeta Descargas.':'Búscalo en la carpeta Descargas.');
+const DONDE=f=>`Este equipo no deja adjuntarlo directo. Se descargó “${f}”: ábrelo en WhatsApp como documento. `+(IOS?'Búscalo en la app Archivos, carpeta Descargas.':TACTIL?'Búscalo en la app Archivos (o Mis archivos), carpeta Descargas.':'Búscalo en la carpeta Descargas.');
 /* Registros como texto: se mandan por WhatsApp y se vuelven a leer aquí */
 const texto=(per,l,mm)=>{const [y,m]=mm.split('-');return [`PLANILLA DE HORAS ${m}/${y}`,`Nombre: ${per.nombres} / ${per.apellidos}`,`RUT: ${per.rut}`,...l.map(e=>`${e.fecha.slice(8)}/${m} ${e.prog} ${e.act} ${e.cobro} ${e.ini}-${e.fin} ${e.auto?'SI':'-'} ${e.planta}`),`Registros: ${l.length}. Total: ${hm(l.reduce((a,e)=>a+dur(e),0))}`].join('\n')};
 function leerTexto(t){
@@ -326,7 +326,7 @@ $('copiar').onclick=async ev=>{const t=listoWA(ev);if(!t)return;try{await naviga
 $('otro').onclick=()=>{$('pega').value='';$('pega').oninput();$('comp').showModal()};$('ccerrar').onclick=()=>$('comp').close();
 let rec=null;const cm=(t,b)=>{$('cmsg').textContent=t;$('cmsg').className='msg'+(b?' bad':'')};
 $('pega').oninput=()=>{const t=$('pega').value;rec=t.trim()?leerTexto(t):null;$('cbajar').disabled=!rec||!!rec.e;cm(!rec?'No se mezcla con tus registros.':rec.e||`${rec.nombre}. ${rec.l.length} ${rec.l.length===1?'registro':'registros'}, ${hm(rec.tot)} horas, ${new Set(rec.l.filter(e=>e.auto).map(e=>e.fecha)).size} días auto.`,rec?.e)};
-$('cbajar').onclick=async()=>{const d=rec;$('cbajar').disabled=true;try{tpl??=await plantilla();const [y,m]=d.mes.split('-'),f=`Planilla honorarios horas ${d.nombre} ${MES[m-1]} ${y}.xlsx`;await dl.save({filename:f,data:await armar(tpl,d,d.l,d.mes)});cm(DONDE(f))}catch(x){cm(x?.code==='declined'?'Descarga cancelada. No se guardó.':'No se pudo descargar. Intenta de nuevo.',1)}$('cbajar').disabled=false};
+$('cbajar').onclick=async()=>{const d=rec;$('cbajar').disabled=true;try{tpl??=await plantilla();const [y,m]=d.mes.split('-'),f=`Planilla honorarios horas ${d.nombre} ${MES[m-1]} ${y}.xlsx`;await dl.save({filename:f,data:await armar(tpl,d,d.l,d.mes)});cm(DONDE(f))}catch(x){cm(x?.code==='declined'?'No se envió.':'No se pudo descargar. Intenta de nuevo.',1)}$('cbajar').disabled=false};
 /* Con permiso de descarga: Excel. Sin permiso (link compartido): WhatsApp */
 function modoBaja(si){$('bajar').hidden=!si;$('otro').hidden=!si;$('wa').hidden=$('copiar').hidden=si}
 $('bajar').onclick=async()=>{const l=delMes(),d=(t,b)=>{$('dmsg').textContent=t;$('dmsg').className='msg'+(b?' bad':'')};
@@ -334,10 +334,10 @@ $('bajar').onclick=async()=>{const l=delMes(),d=(t,b)=>{$('dmsg').textContent=t;
   const m1=malos(P1);if(m1.length){vista('datos');aviso('Completa tus datos.',1);ir(m1[0]);return}
   if(!l.length){d('No hay registros este mes.',1);return}
   if(!dl){d('Todavía está cargando. Intenta en unos segundos.',1);return}
-  $('bajar').disabled=true;d('Generando…');
+  $('bajar').disabled=true;d('Preparando el Excel…');
   try{tpl??=await plantilla();const [y,m]=mes.split('-');
-    const archivo=`Planilla honorarios horas ${MES[m-1]} ${y}.xlsx`;const via=await dl.save({filename:archivo,data:await armar(tpl,{nombre,rut},l,mes)});d(via==='c'?`Excel entregado: “${archivo}”. Quedó donde lo elegiste.`:DONDE(archivo))}
-  catch(x){d(x?.code==='declined'?'Descarga cancelada. No se guardó.':x?.code==='sin_descarga'?'Aquí no se puede descargar: esto es solo una vista previa. '+(IOS?'En iPhone este archivo no puede descargar el Excel. Usa el artefacto o el link de la planilla.':'Guarda el archivo en tu teléfono y ábrelo con Chrome.'):x?.code==='host_unavailable'?'Esta app no deja guardar archivos. Abre el artefacto en el navegador (Chrome o Safari).':'No se pudo descargar. Intenta de nuevo.',x?.code!=='declined')}
+    const archivo=`Planilla honorarios horas ${MES[m-1]} ${y}.xlsx`;const via=await dl.save({filename:archivo,data:await armar(tpl,{nombre,rut},l,mes)});d(via==='c'?`Listo: “${archivo}”. Si no elegiste WhatsApp, toca el botón de nuevo.`:DONDE(archivo))}
+  catch(x){d(x?.code==='declined'?'No se envió.':x?.code==='sin_descarga'?'Aquí no se puede descargar: esto es solo una vista previa. '+(IOS?'En iPhone este archivo no puede descargar el Excel. Usa el artefacto o el link de la planilla.':'Guarda el archivo en tu teléfono y ábrelo con Chrome.'):x?.code==='host_unavailable'?'Esta app no deja guardar archivos. Abre el artefacto en el navegador (Chrome o Safari).':'No se pudo enviar. Intenta de nuevo.',x?.code!=='declined')}
   $('bajar').disabled=false};
 
 /* Perfiles guardados antes, con el nombre en un solo campo */
@@ -358,7 +358,7 @@ ini();
 {const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(TACTIL&&!app){$('instt').textContent=IOS?'En Safari toca Compartir (cuadro con flecha) y luego “Agregar a inicio”. Después ábrela siempre desde el ícono: lo que llenes aquí no pasa a la app.':'En Chrome toca el menú (⋮) y luego “Instalar app” o “Agregar a pantalla principal”. Ábrela desde el ícono.';$('inst').hidden=false;$('instx').onclick=()=>$('inst').hidden=true}
 navigator.storage?.persist?.().catch(()=>{});navigator.serviceWorker?.register('sw.js').catch(()=>{})}
-dl={save:async({filename,data})=>{if(IOS){const f=new File([data],filename,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return 'c'}catch(x){if(x?.name==='AbortError')throw {code:'declined'}}}const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
+dl={save:async({filename,data})=>{{const f=new File([data],filename,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return 'c'}catch(x){if(x?.name==='AbortError')throw {code:'declined'}}}const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
 plantilla().then(x=>tpl=x,()=>{});
 }
 </script></body></html>
